@@ -213,6 +213,16 @@ public class SetupActivity extends Screen {
         notifications.addView(notificationSettings, buttonGap(12));
         addCard(notifications);
 
+        // Language names remain in their own language so the setting is discoverable.
+        list.addView(sectionLabel(this, getString(R.string.app_language_title)));
+        LinearLayout language = card(this);
+        language.addView(text(this, getString(R.string.app_language_description), 13, MUTED), full());
+        language.addView(segmented(this, new String[][]{{"en", "English"}, {"pl", "Polski"}},
+                AppLanguage.get(this), false, value -> {
+                    if (AppLanguage.set(this, value)) recreate();
+                }), topGap(8));
+        addCard(language);
+
         // ----------------------------------------------------------- appearance
         list.addView(sectionLabel(this, "Wygląd"));
         LinearLayout ap = card(this);

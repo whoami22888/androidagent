@@ -69,6 +69,14 @@ public class PermissionsActivity extends Screen {
                         + "Logowanie do konta modelu jest osobnym krokiem. "
                         + "Uprawnienia włączasz samodzielnie w oknach Androida.", MUTED);
 
+        section(getString(R.string.admin_status_title));
+        android.app.admin.DevicePolicyManager policy = getSystemService(android.app.admin.DevicePolicyManager.class);
+        int adminStatus = policy != null && policy.isDeviceOwnerApp(getPackageName()) ? R.string.admin_device_owner
+                : policy != null && policy.isProfileOwnerApp(getPackageName()) ? R.string.admin_profile_owner
+                : R.string.admin_normal_app;
+        paragraph(cards, getString(adminStatus), TEXT);
+        paragraph(cards, getString(R.string.admin_status_note), MUTED);
+
         section("Aplikacja");
         card(R.drawable.ms_notifications, "Powiadomienia", state.notifications ? "Włączone" : "Wyłączone · opcjonalne",
                 state.notifications ? OK : FAINT,

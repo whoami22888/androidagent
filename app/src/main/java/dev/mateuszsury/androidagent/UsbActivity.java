@@ -20,7 +20,7 @@ public class UsbActivity extends Screen {
     private final java.util.concurrent.ThreadPoolExecutor operations = new java.util.concurrent.ThreadPoolExecutor(
         2, 2, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
         new java.util.concurrent.ArrayBlockingQueue<>(8), runnable -> new Thread(runnable, "usb-operation"));
-    private LinearLayout devices,sessions,roots;private TextView state;private Dot stateDot;private String signature="",artifactSession="";private String artifactAction="import";
+    private LinearLayout devices,sessions,roots;private TextView state,connectionOverview;private Dot stateDot;private String signature="",artifactSession="";private String artifactAction="import";
     private final Map<String,ToolUi.Row> sessionRows=new HashMap<>();
     private final Set<String> seen=new HashSet<>();
     private boolean drawn;
@@ -43,6 +43,16 @@ public class UsbActivity extends Screen {
         Button stop=ToolUi.dangerButton(this,"Stop · odbierz cały dostęp");stop.setOnClickListener(v->{McpHost.get(this).emergencyStop();stopService(new Intent(this,AgentService.class));signature="";render();});
         hero.addView(stop,ToolUi.buttonParams(this,8));
         body.addView(hero,cardParams(this));
+
+        LinearLayout overview=card(this);
+        connectionOverview=text(this,getString(R.string.usb_scanning),14,TEXT);
+        overview.addView(connectionOverview,full());
+        Button refreshNow=button(this,getString(R.string.usb_refresh),false);
+        refreshNow.setOnClickListener(v->{signature="";render();});
+        overview.addView(refreshNow,ToolUi.buttonParams(this,8));
+        TextView authorization=ToolUi.note(this,getString(R.string.usb_authorization_note),13);
+        overview.addView(authorization,full());
+        body.addView(overview,cardParams(this));
 
         body.addView(sectionLabel(this,"Podłączone urządzenia"),full());devices=column(this);body.addView(devices,full());
         body.addView(sectionLabel(this,"Otwarte połączenia"),full());sessions=ToolUi.group(this);body.addView(sessions,cardParams(this));
@@ -87,7 +97,12 @@ public class UsbActivity extends Screen {
     private static String structure(JSONArray s)throws JSONException{JSONArray out=new JSONArray();for(int i=0;i<s.length();i++){JSONObject o=new JSONObject(s.getJSONObject(i).toString());o.remove("rx");o.remove("tx");out.put(o);}return out.toString();}
     private static String counters(JSONObject o){String error=o.optString("error");return "rx "+o.optLong("rx")+" · tx "+o.optLong("tx")+(error.isEmpty()?"":" · "+error);}
 
-    private void draw(JSONArray d,JSONArray s,JSONArray r){try{UsbSessions hub=UsbSessions.get(this);updateState();if(s.length()>0)offerNotifications();String sig=d.toString()+structure(s)+r.toString();
+    private void draw(JSONArray d,JSONArray s,JSONArray r){try{UsbSessions hub=UsbSessions.get(this);updateState();
+        int permitted=0,connected=0;
+        for(int i=0;i<d.length();i++)if(d.getJSONObject(i).optBoolean("permission"))permitted++;
+        for(int i=0;i<s.length();i++)if(s.getJSONObject(i).optBoolean("connected"))connected++;
+        ToolUi.setText(connectionOverview,getString(R.string.usb_connection_summary,d.length(),permitted,connected));
+        if(s.length()>0)offerNotifications();String sig=d.toString()+structure(s)+r.toString();
         if(sig.equals(signature)){for(int i=0;i<s.length();i++){JSONObject o=s.getJSONObject(i);ToolUi.Row row=sessionRows.get(o.optString("id"));if(row!=null)row.setMeta(counters(o));}return;}
         boolean animate=drawn;drawn=true;signature=sig;devices.removeAllViews();sessions.removeAllViews();roots.removeAllViews();sessionRows.clear();int delay=0;
         if(d.length()==0)placeholder(devices,"Brak urządzeń USB. Podłącz urządzenie kablem OTG.",false);
